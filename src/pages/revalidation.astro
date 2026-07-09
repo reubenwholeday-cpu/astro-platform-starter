@@ -43,13 +43,12 @@ const exampleTag = tags[randomInt(0, tags.length - 1)];
 </Layout>
 
 <script>
+    import { fetchJson } from '../utils/http';
+
     function revalidate(tag: string) {
-        fetch('/api/revalidate', {
+        fetchJson('/api/revalidate', {
             method: 'POST',
-            body: JSON.stringify({ tags: [tag] }),
-            headers: {
-                'Content-Type': 'application/json'
-            }
+            body: JSON.stringify({ tags: [tag] })
         });
         alert(`Invalidated tag: ${tag}`);
     }

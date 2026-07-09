@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { getStore } from '@netlify/blobs';
+import { badRequest, getShapeStore, jsonResponse } from '../../utils/api';
 
 export const prerender = false;
 
@@ -7,14 +7,10 @@ export const GET: APIRoute = async (context) => {
     const urlParams = new URL(context.url);
     const key = urlParams.searchParams.get('key');
     if (!key) {
-        return new Response('Bad Request', { status: 400 });
+        return badRequest();
     }
 
-    const blobStore = getStore('shapes');
+    const blobStore = getShapeStore();
     const blob = await blobStore.get(key, { type: 'json' });
-    return new Response(
-        JSON.stringify({
-            blob
-        })
-    );
+    return jsonResponse({ blob });
 };
