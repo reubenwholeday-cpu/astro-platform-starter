@@ -3,10 +3,12 @@ import { getStore } from '@netlify/blobs';
 
 export const prerender = false;
 
+const KEY_PATTERN = /^[a-zA-Z0-9_-]{1,100}$/;
+
 export const GET: APIRoute = async (context) => {
     const urlParams = new URL(context.url);
     const key = urlParams.searchParams.get('key');
-    if (!key) {
+    if (!key || !KEY_PATTERN.test(key)) {
         return new Response('Bad Request', { status: 400 });
     }
 
