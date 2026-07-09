@@ -15,25 +15,39 @@ export default function StoredShapes(props: Props) {
 
     const getBlobKeyList = async () => {
         console.log('Fetching keys...');
-        const response = await fetch('/api/blobs', {
-            method: 'GET',
-            headers: { 'Content-Type': 'application/json' }
-        });
-        const data = await response.json();
-        if (data.keys) {
-            setKeys(data.keys);
+        try {
+            const response = await fetch('/api/blobs', {
+                method: 'GET',
+                headers: { 'Content-Type': 'application/json' }
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error || `Request failed with status ${response.status}`);
+            }
+            if (data.keys) {
+                setKeys(data.keys);
+            }
+        } catch (e) {
+            console.error('Failed fetching blob keys:', e);
         }
     };
 
     const getBlobByKey = async (key: string) => {
         setSelectedKey(key);
         const params = new URLSearchParams({ key });
-        const response = await fetch(`/api/blob/?${params}`, {
-            method: 'GET'
-        });
-        const data = await response.json();
-        if (data.blob) {
-            setPreviewData(generateBlob(data.blob));
+        try {
+            const response = await fetch(`/api/blob/?${params}`, {
+                method: 'GET'
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error || `Request failed with status ${response.status}`);
+            }
+            if (data.blob) {
+                setPreviewData(generateBlob(data.blob));
+            }
+        } catch (e) {
+            console.error(`Failed fetching blob "${key}":`, e);
         }
     };
 

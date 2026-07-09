@@ -12,24 +12,35 @@ export default function NewShape(props: Props) {
     const { setLastMutationTime } = props;
     const [blobData, setBlobData] = useState<BlobProps>();
     const [wasUploaded, setWasUploaded] = useState<boolean>(false);
+    const [uploadError, setUploadError] = useState<string | null>(null);
 
     const randomizeBlob = () => {
         setBlobData(generateBlob());
         setWasUploaded(false);
+        setUploadError(null);
     };
 
     const uploadBlob = async () => {
-        const response = await fetch('/api/blobs', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(blobData.parameters)
-        });
-        const data = await response.json();
-        if (data.message) {
-            console.log(data.message);
+        setUploadError(null);
+        try {
+            const response = await fetch('/api/blobs', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(blobData.parameters)
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error || `Upload failed with status ${response.status}`);
+            }
+            if (data.message) {
+                console.log(data.message);
+            }
+            setWasUploaded(true);
+            setLastMutationTime(Date.now());
+        } catch (e) {
+            console.error('Failed uploading shape:', e);
+            setUploadError(e instanceof Error ? e.message : 'Failed uploading shape');
         }
-        setWasUploaded(true);
-        setLastMutationTime(Date.now());
     };
 
     useEffect(() => {
@@ -53,6 +64,7 @@ export default function NewShape(props: Props) {
                     Upload
                 </button>
             </div>
+            {uploadError && <p className="mt-4 text-center text-red-600">{uploadError}</p>}
         </>
     );
 }

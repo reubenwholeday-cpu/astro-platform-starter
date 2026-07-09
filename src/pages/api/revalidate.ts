@@ -3,17 +3,30 @@ import { purgeCache } from '@netlify/functions';
 
 export const prerender = false;
 
-export const POST: APIRoute = async ({ request }) => {
-    const { tags } = await request.json();
+const jsonResponse = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+        status,
+        headers: { 'Content-Type': 'application/json' }
+    });
 
-    if (!Array.isArray(tags)) {
-        return new Response(`Bad Request: expected tags attribute with array of strings in the body, got ${typeof tags}`, { status: 400 });
+export const POST: APIRoute = async ({ request }) => {
+    let tags: unknown;
+    try {
+        ({ tags } = await request.json());
+    } catch (e) {
+        console.error('Failed parsing request body:', e);
+        return jsonResponse({ error: 'Bad Request: invalid JSON body' }, 400);
     }
 
-    await purgeCache({ tags });
-    return new Response(
-        JSON.stringify({
-            invalidated: tags
-        })
-    );
+    if (!Array.isArray(tags) || !tags.every((tag) => typeof tag === 'string')) {
+        return jsonResponse({ error: 'Bad Request: expected tags attribute with array of strings in the body' }, 400);
+    }
+
+    try {
+        await purgeCache({ tags });
+        return jsonResponse({ invalidated: tags });
+    } catch (e) {
+        console.error('Failed purging cache:', e);
+        return jsonResponse({ error: 'Failed purging cache' }, 500);
+    }
 };
